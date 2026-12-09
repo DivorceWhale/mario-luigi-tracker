@@ -258,7 +258,30 @@ ${summary(st) || "The backup has no checkmarks."}`)) return;
 
   // ---------- Enemies ----------
   // A grid of sprites, like the Dex tracker. Hold (or tap) one to see its stats.
-  const es = { q: "", role: "", loc: "", sort: "game" };
+  const es = { q: "", role: "", loc: "", sort: "game", hurt: "" };
+  // Can a jump / hammer hurt this enemy? true, false, "some" (only sometimes), or null (the game's data doesn't say).
+  const hurtBy = (e, how) => {
+    const i = e.info || {}, t = String(i.type || "");
+    if (how === "jump") {
+      const j = i.jump != null ? String(i.jump) : null;
+      if (/Spiny|Spiked/i.test(t)) return /Grounded \(|Normal \(/.test(t) ? "some" : false;
+      if (j) return /^Spiny/.test(j) ? (/Normal|Weak|Critical/.test(j) ? "some" : false) : true;
+      if (i.type == null) return null;
+      return /Spiny|Spiked/i.test(t) ? false : true;
+    }
+    const h = i.hammer ?? i.ground;
+    if (h != null && /Immune|None/.test(h)) return false;
+    if (i.type != null && /Flying/.test(t)) return /Grounded|grounded/.test(t) ? "some" : false;
+    if (h != null || i.type != null) return true;
+    return null;
+  };
+  // Your level for this game: the highest Level typed in on the Stats tab.
+  const myLevel = () => {
+    const st = store[game]?.stats || {};
+    const L = (data.chars?.list || []).map((c) => num(st[c.name]?.Level)).filter((v) => v != null);
+    return L.length ? Math.max(...L) : null;
+  };
+  const lvlClass = (e, me) => (me == null || e.lvl == null ? "" : e.lvl - me >= 3 ? "lv-hard" : e.lvl - me <= -3 ? "lv-easy" : "lv-even");
   const roles = (e) => String(e.role || "").split(",").map((r) => r.trim()).filter(Boolean).map((r) => r[0].toUpperCase() + r.slice(1));
   const label = (e) => (e.alt && e.alt !== e.name ? e.alt : e.name);
   const locsOf = (e) => String(e.location || "").split(/,(?![^()]*\))/).map((s) => s.trim()).filter(Boolean);   // commas inside ( ) stay
@@ -272,6 +295,9 @@ ${summary(st) || "The backup has no checkmarks."}`)) return;
     if (es.role && !roleList.includes(es.role)) es.role = "";
     if (es.loc && !locs.includes(es.loc)) es.loc = "";
     const sorts = [["game", "Game order"], ["name", "Name"], ...data.enemyStats.map((s) => [s.k, s.l])];
+    const hasHurt = data.enemies.some((e) => hurtBy(e, "jump") != null || hurtBy(e, "hammer") != null);
+    if (!hasHurt) es.hurt = "";
+    const me = myLevel();
     if (!sorts.some(([k]) => k === es.sort)) es.sort = "game";
     view.innerHTML = `
       <div class="toolbar">
@@ -280,15 +306,20 @@ ${summary(st) || "The backup has no checkmarks."}`)) return;
           ${roleList.map((r) => `<option ${es.role === r ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>
         <select id="eloc"><option value="">All locations</option>
           ${locs.map((l) => `<option ${es.loc === l ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
+        ${hasHurt ? `<select id="ehurt">${[["", "Any attack"], ["jump", "Jump works"], ["hammer", "Hammer works"], ["nojump", "Can't jump on it"], ["nohammer", "Can't hammer it"]]
+          .map(([k, l]) => `<option value="${k}" ${es.hurt === k ? "selected" : ""}>${l}</option>`).join("")}</select>` : ""}
         <select id="esort">${sorts.map(([k, l]) => `<option value="${k}" ${es.sort === k ? "selected" : ""}>Sort: ${esc(l)}</option>`).join("")}</select>
         <span class="count" id="ecount"></span>
       </div>
       <p class="note hint">Hold an enemy to see its stats.</p>
+      ${me != null ? `<p class="note lv-legend">Compared with your level ${me}: <span class="lv-tag lv-easy">easy</span> 3+ below · <span class="lv-tag lv-even">close</span> within 2 · <span class="lv-tag lv-hard">tough</span> 3+ above</p>`
+        : `<p class="note lv-legend">Enter your Level in the ${esc(data.chars?.label || "Stats")} tab to color enemies by how tough they are for you.</p>`}
       <div id="egrid"></div>`;
     $("#eq", view).addEventListener("input", (e) => { es.q = e.target.value; fillEnemies(view); });
     $("#erole", view).addEventListener("change", (e) => { es.role = e.target.value; fillEnemies(view); });
     $("#eloc", view).addEventListener("change", (e) => { es.loc = e.target.value; fillEnemies(view); });
     $("#esort", view).addEventListener("change", (e) => { es.sort = e.target.value; fillEnemies(view); });
+    $("#ehurt", view)?.addEventListener("change", (e) => { es.hurt = e.target.value; fillEnemies(view); });
     wireHold($("#egrid", view));
     fillEnemies(view);
   }
@@ -298,6 +329,10 @@ ${summary(st) || "The backup has no checkmarks."}`)) return;
     const rows = data.enemies.filter((e) => {
       if (es.role && !roles(e).includes(es.role)) return false;
       if (es.loc && !locsOf(e).includes(es.loc)) return false;
+      if (es.hurt) {
+        const how = es.hurt.replace("no", ""), v = hurtBy(e, how);
+        if (es.hurt.startsWith("no") ? !(v === false || v === "some") : !(v === true || v === "some")) return false;
+      }
       if (!q) return true;
       return [e.name, e.alt, e.location, e.role, ...dropsOf(e).map((d) => d.name)].join(" ").toLowerCase().includes(q);
     });
@@ -306,13 +341,16 @@ ${summary(st) || "The backup has no checkmarks."}`)) return;
     else if (k !== "game") rows.sort((a, b) => (b[k] ?? -1) - (a[k] ?? -1));
     $("#ecount", view).textContent = `${rows.length} of ${data.enemies.length}`;
 
+    const me = myLevel();
     const slot = (e) => {
       const src = e.anim || e.sprite;
+      const lc = lvlClass(e, me);
+      const lv = lc ? `<span class="lv-tag ${lc}">${e.lvl}</span>` : "";
       const boss = roles(e).includes("Boss");
       const stat = k !== "game" && k !== "name" ? `<span class="val">${esc(statText(e, k))}</span>` : "";
       return `<button class="slot ${boss ? "boss" : ""}" data-id="${e.id}" title="${esc(label(e))}">
         ${src ? `<img src="${esc(src)}" alt="" loading="lazy" draggable="false">` : `<span class="noimg">?</span>`}
-        ${stat}<span class="nm">${esc(label(e))}</span></button>`;
+        ${stat}${lv}<span class="nm">${esc(label(e))}</span></button>`;
     };
     let html;
     if (!rows.length) html = `<div class="empty">No enemies match.</div>`;

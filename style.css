@@ -323,3 +323,9 @@ body[data-smooth="1"] img { image-rendering: auto; }
 /* header: brand on top; game picker + 📊 🔍 ⚙ share the next row on phones */
 .top { gap: 8px; }
 .game-pick { flex: 1 1 150px; }
+
+/* enemy level vs. yours */
+.lv-tag { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 6px; color: #111; }
+.slot .lv-tag { position: absolute; top: 4px; left: 4px; }
+.lv-easy { background: #46c37b; } .lv-even { background: var(--gold); } .lv-hard { background: #ff6369; }
+.lv-legend { margin-top: -4px; }
