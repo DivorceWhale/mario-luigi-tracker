@@ -329,3 +329,7 @@ body[data-smooth="1"] img { image-rendering: auto; }
 .slot .lv-tag { position: absolute; top: 4px; left: 4px; }
 .lv-easy { background: #46c37b; } .lv-even { background: var(--gold); } .lv-hard { background: #ff6369; }
 .lv-legend { margin-top: -4px; }
+
+/* missable warnings */
+.pill.miss { background: color-mix(in srgb, var(--mario) 25%, transparent); color: #ff8a8e; border-color: var(--mario); }
+.miss-why { color: #ff8a8e; font-size: 12px; margin: 2px 0; }

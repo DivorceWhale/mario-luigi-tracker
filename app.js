@@ -671,8 +671,8 @@ ${summary(st) || "The backup has no checkmarks."}`)) return;
             const reqs = !moves.length ? "" : (b.req || []).length ? `<div class="reqs">${b.req.map((m) =>
               `<span class="req ${have[m] ? "ok" : "no"}">${have[m] ? "✓ " : ""}${esc(m === cl.findMove && b.hidden ? `${m} (to find it)` : m)}</span>`).join("")}</div>`
               : `<div class="reqs"><span class="req none">No special moves</span></div>`;
-            const when = b.when ? `<div class="when">⏱ ${esc(b.when)}</div>` : "";
-            const title = `${b.icon ? `<img class="cl-icon" src="${esc(b.icon)}" alt="" loading="lazy">` : ""}${esc(b.title || `${cl.itemLabel || "Item"} #${+b.key + 1}`)}${b.hidden ? '<span class="pill hidden">Hidden</span>' : ""}${moves.length && miss.length && !c[b.key] ? '<span class="pill lock">Needs moves</span>' : ""}`;
+            const when = (b.when ? `<div class="when">⏱ ${esc(b.when)}</div>` : "") + (b.missable ? `<div class="miss-why">⚠ ${esc(b.missable)}</div>` : "");
+            const title = `${b.icon ? `<img class="cl-icon" src="${esc(b.icon)}" alt="" loading="lazy">` : ""}${esc(b.title || `${cl.itemLabel || "Item"} #${+b.key + 1}`)}${b.hidden ? '<span class="pill hidden">Hidden</span>' : ""}${b.missable ? '<span class="pill miss">Missable</span>' : ""}${moves.length && miss.length && !c[b.key] ? '<span class="pill lock">Needs moves</span>' : ""}`;
             return itemRow(b.key, c[b.key], title, reqs + when + esc(jpG(b.desc || "")));
           }).join("")}
         </div></div>`;
@@ -748,7 +748,8 @@ ${summary(st) || "The backup has no checkmarks."}`)) return;
           .filter(({ g, key }) => (!ts.hideDone || !c[key]) && (!q || JSON.stringify(g).toLowerCase().includes(q)));
         const got = s.items.filter((_, i) => c[s.key + i]).length;
         return shown.length ? `<div class="group"><h3>${esc(s.label)} <small>${got}/${s.items.length}</small></h3><div class="list">${shown.map(({ g, key }) =>
-          itemRow(key, c[key], `${esc(g.name)}${g.for ? `<span class="pill ${esc(g.for.split(" ")[0])}">${esc(g.for)}</span>` : ""}`, sub(g))).join("")}</div></div>` : "";
+          itemRow(key, c[key], `${esc(g.name)}${g.for ? `<span class="pill ${esc(g.for.split(" ")[0])}">${esc(g.for)}</span>` : ""}${g.missable ? '<span class="pill miss">Missable</span>' : ""}`,
+            (g.missable ? `<div class="miss-why">⚠ ${esc(g.missable)}</div>` : "") + sub(g))).join("")}</div></div>` : "";
       }).join("") || `<div class="empty">Nothing to show.</div>`;
       renderTabs();
     };
