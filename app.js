@@ -59,6 +59,7 @@
     if (d.plugCombos) t.push({ id: "plugs", label: d.plugCombos.label || "Plug Combos", render: renderPlugs });
     if (d.badges) t.push({ id: "badges", label: d.badges.label || "Badges", render: renderBadges });
     if (d.shops) t.push({ id: "shops", label: "Shops", render: renderShops });
+    if (d.gear && d.chars) t.push({ id: "build", label: "Gear Builder", render: renderBuild });
     if (d.gear) t.push({ id: "gear", label: d.gear.label || "Gear", render: renderGear, list: "gear",
       total: () => d.gear.sections.reduce((n, s) => n + s.items.length, 0) });
     return t;
@@ -758,6 +759,76 @@ ${summary(st) || "The backup has no checkmarks."}`)) return;
     $("#shq", view).addEventListener("input", (e) => { shs.q = e.target.value; fill(); });
     $("#sharea", view)?.addEventListener("change", (e) => { shs.area = e.target.value; fill(); });
     $("#shcoins", view).addEventListener("input", (e) => { st._coins = e.target.value; save(); fill(); });
+    fill();
+  }
+
+  // Gear builder: pick one piece of each kind per character and see what the set adds up to.
+  const gearFor = (g, who, chars) => {
+    const f = g.for || "";
+    if (!f || f === "Both" || f === "Bros." || f === "Adults") return who === "Mario" || who === "Luigi";
+    if (f === "Babies") return who.startsWith("Baby");
+    return f === who || (f === "Bowser" && who === "Bowser");
+  };
+  // "+20%", "35 (45 in the Japanese version)", "–"  →  { v: 20, pct: true } | null
+  const gearNum = (v) => {
+    const t = String(jpG(v) ?? "").trim();
+    const m = t.match(/^([+-]?\d+(?:\.\d+)?)(%?)/);
+    return m && +m[1] ? { v: +m[1], pct: !!m[2] } : null;
+  };
+  function gearTotals(items) {
+    const flat = {}, pct = {}, fx = [];
+    for (const g of items) {
+      for (const [k, v] of Object.entries(g.stats || {})) {
+        const n = gearNum(v); if (!n) continue;
+        (n.pct ? pct : flat)[k] = ((n.pct ? pct : flat)[k] || 0) + n.v;
+      }
+      for (const m of String(g.desc || "").matchAll(/(\d+)% (POW|HP|DEF|SPEED|SP|BP|STACHE) Booster/gi)) pct[m[2].toUpperCase()] = (pct[m[2].toUpperCase()] || 0) + +m[1];
+      const e = jpG(g.effect);
+      if (e && !/^[–—-]+$/.test(e)) fx.push(`${g.name}: ${e}`);
+      else if (g.desc && !/No special effect/i.test(g.desc) && !/^\d+% \w+ Booster/i.test(g.desc)) fx.push(`${g.name}: ${jpG(g.desc)}`);
+    }
+    return { flat, pct, fx };
+  }
+  function renderBuild(view) {
+    view = freshView(view);
+    const G = data.gear, st = (store[game] ||= {}), B = (st._build ||= {});
+    const who = data.chars.list.map((c) => c.name).filter((n) => G.sections.some((sec) => sec.items.some((g) => gearFor(g, n))));
+    const gc = checks(game, "gear");
+    view.innerHTML = `<p class="note">Pick one piece of each kind for each character to see what the whole set adds. Your choices are saved.</p>
+      <div class="toolbar"><label class="chip"><input type="checkbox" id="bown" ${st._buildOwned ? "checked" : ""}> Only gear I've collected</label></div>
+      <div id="blist"></div>`;
+    const fill = () => {
+      $("#blist", view).innerHTML = who.map((n) => {
+        const mine = (B[n] ||= {});
+        const picks = [];
+        const rows = G.sections.map((sec) => {
+          const opts = sec.items.map((g, i) => ({ g, i })).filter(({ g, i }) => gearFor(g, n) && (!st._buildOwned || gc[sec.key + i] || mine[sec.key] === i));
+          if (!opts.length) return "";
+          const cur = mine[sec.key];
+          if (cur != null && sec.items[cur]) picks.push(sec.items[cur]);
+          return `<label class="build-slot"><span>${esc(sec.label)}</span><select data-who="${esc(n)}" data-sec="${esc(sec.key)}"><option value="">— none —</option>
+            ${opts.map(({ g, i }) => `<option value="${i}" ${cur === i ? "selected" : ""}>${esc(g.name)}</option>`).join("")}</select></label>`;
+        }).join("");
+        const T = gearTotals(picks);
+        const stat = (o, pc) => Object.entries(o).map(([k, v]) => `<span class="build-stat">${esc(k)} <b>${v > 0 ? "+" : ""}${v}${pc ? "%" : ""}</b></span>`).join("");
+        const tot = stat(T.flat) + stat(T.pct, true);
+        return `<section class="box build ${esc(n.split(" ").pop())}"><h3>${esc(n)} <small>${picks.length} equipped</small></h3>${rows}
+          <div class="build-tot">${tot || '<span class="note">Pick gear to see the totals.</span>'}</div>
+          ${T.fx.length ? `<ul class="build-fx">${T.fx.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}
+          ${picks.length ? `<button class="btn small" data-clear="${esc(n)}">Clear ${esc(n)}</button>` : ""}</section>`;
+      }).join("");
+    };
+    $("#blist", view).addEventListener("change", (e) => {
+      const sel = e.target.closest("select[data-sec]"); if (!sel) return;
+      const m = (B[sel.dataset.who] ||= {});
+      if (sel.value === "") delete m[sel.dataset.sec]; else m[sel.dataset.sec] = +sel.value;
+      save(); fill();
+    });
+    $("#blist", view).addEventListener("click", (e) => {
+      const b = e.target.closest("[data-clear]"); if (!b) return;
+      B[b.dataset.clear] = {}; save(); fill();
+    });
+    $("#bown", view).addEventListener("change", (e) => { st._buildOwned = e.target.checked; save(); fill(); });
     fill();
   }
 

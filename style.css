@@ -342,3 +342,13 @@ body[data-smooth="1"] img { image-rendering: auto; }
 .shop-row.poor { opacity: .4; }
 .pill.owned { background: color-mix(in srgb, var(--luigi) 25%, transparent); color: #7fe3a0; }
 .chip.coins input { width: 80px; margin-left: 4px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
+
+/* gear builder */
+.build-slot { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: center; margin: 6px 0; font-size: 13px; color: var(--muted); }
+.build-slot select { width: 100%; min-width: 0; }
+.build-tot { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.build-stat { background: var(--panel2); border-radius: 8px; padding: 3px 8px; font-size: 13px; }
+.build-stat b { color: var(--gold); }
+.build-fx { margin: 6px 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); }
+.build.Mario h3 { color: var(--mario); } .build.Luigi h3 { color: var(--luigi); }
+.btn.small { padding: 4px 10px; font-size: 12px; }
