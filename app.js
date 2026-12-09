@@ -58,6 +58,7 @@
       total: () => d.attacks.items.length * (d.attacks.advanced ? 2 : 1) });
     if (d.plugCombos) t.push({ id: "plugs", label: d.plugCombos.label || "Plug Combos", render: renderPlugs });
     if (d.badges) t.push({ id: "badges", label: d.badges.label || "Badges", render: renderBadges });
+    if (d.shops) t.push({ id: "shops", label: "Shops", render: renderShops });
     if (d.gear) t.push({ id: "gear", label: d.gear.label || "Gear", render: renderGear, list: "gear",
       total: () => d.gear.sections.reduce((n, s) => n + s.items.length, 0) });
     return t;
@@ -721,6 +722,42 @@ ${summary(st) || "The backup has no checkmarks."}`)) return;
 
   // ---------- gear (clothing, badges, accessories…) ----------
   const gs = { kind: "all" };
+  // Shop lists: what each shop sells, with a coin budget and a mark on gear you already own.
+  const shs = { q: "", area: "" };
+  function renderShops(view) {
+    view = freshView(view);
+    const S = data.shops.sections, st = (store[game] ||= {});
+    const areas = [...new Set(S.map((x) => x.area))];
+    if (shs.area && !areas.includes(shs.area)) shs.area = "";
+    const owned = new Set();
+    const gc = checks(game, "gear");
+    for (const sec of data.gear?.sections || []) sec.items.forEach((g, i) => { if (gc[sec.key + i]) owned.add(g.name.toLowerCase()); });
+    view.innerHTML = `<div class="toolbar">
+        <input type="search" id="shq" placeholder="Search shop items…" value="${esc(shs.q)}">
+        ${areas.length > 1 ? `<select id="sharea"><option value="">All places</option>${areas.map((a) => `<option ${shs.area === a ? "selected" : ""}>${esc(a)}</option>`).join("")}</select>` : ""}
+        <label class="chip coins">🪙 I have <input type="number" id="shcoins" inputmode="numeric" min="0" placeholder="coins" value="${esc(st._coins ?? "")}"></label>
+      </div><div id="shlist"></div>
+      <p class="note">Prices in coins. Gear you've checked off on the Gear tab shows <span class="pill owned">Have</span>. Source: <a href="${esc(data.shops.source)}" target="_blank" rel="noopener">Super Mario Wiki</a>.</p>`;
+    const fill = () => {
+      const q = shs.q.trim().toLowerCase(), cash = num(st._coins);
+      $("#shlist", view).innerHTML = S.filter((x) => !shs.area || x.area === shs.area).map((x) => {
+        const rows = x.items.filter((it) => !q || [it.name, it.desc, it.when, it.type, x.shop, x.area].join(" ").toLowerCase().includes(q));
+        if (!rows.length) return "";
+        const title = x.area && x.area !== x.shop ? `${esc(x.area)} <small>· ${esc(x.shop)}</small>` : esc(x.shop);
+        return `<section class="box shop"><h3>${title} <small>${rows.length}</small></h3>${rows.map((it) => {
+          const p = num(String(it.price).replace(/,/g, "")), poor = cash != null && p != null && p > cash;
+          return `<div class="shop-row ${poor ? "poor" : ""}"><div><b>${esc(it.name)}</b>${owned.has(it.name.toLowerCase()) ? '<span class="pill owned">Have</span>' : ""}${it.type ? `<span class="pill">${esc(it.type)}</span>` : ""}
+            ${it.desc ? `<div class="sub">${esc(it.desc)}</div>` : ""}${it.when ? `<div class="sub">⏱ ${esc(it.when)}</div>` : ""}</div>
+            <span class="price">${esc(it.price)}</span></div>`;
+        }).join("")}</section>`;
+      }).join("") || `<div class="empty">Nothing matches.</div>`;
+    };
+    $("#shq", view).addEventListener("input", (e) => { shs.q = e.target.value; fill(); });
+    $("#sharea", view)?.addEventListener("change", (e) => { shs.area = e.target.value; fill(); });
+    $("#shcoins", view).addEventListener("input", (e) => { st._coins = e.target.value; save(); fill(); });
+    fill();
+  }
+
   function renderGear(view) {
     view = freshView(view);
     const G = data.gear, c = checks(game, "gear");

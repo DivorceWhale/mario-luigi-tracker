@@ -333,3 +333,12 @@ body[data-smooth="1"] img { image-rendering: auto; }
 /* missable warnings */
 .pill.miss { background: color-mix(in srgb, var(--mario) 25%, transparent); color: #ff8a8e; border-color: var(--mario); }
 .miss-why { color: #ff8a8e; font-size: 12px; margin: 2px 0; }
+
+/* shops */
+.shop-row { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; padding: 8px 2px; border-top: 1px solid var(--line); }
+.shop-row:first-of-type { border-top: 0; }
+.shop-row .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.shop-row .price { color: var(--gold); font-weight: 700; white-space: nowrap; }
+.shop-row.poor { opacity: .4; }
+.pill.owned { background: color-mix(in srgb, var(--luigi) 25%, transparent); color: #7fe3a0; }
+.chip.coins input { width: 80px; margin-left: 4px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
