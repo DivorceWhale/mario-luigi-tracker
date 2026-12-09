@@ -578,7 +578,10 @@ ${summary(st) || "The backup has no checkmarks."}`)) return;
         else if (r === "Immune" || r === "None") rows += row(name, "✕", `<span class="warn">Can't hurt it</span>`);
         else if (r === "Weak") rows += row(name, "1", `<span class="warn">Barely hurts it</span>`);
         else if (el === "Heal") rows += row(name, "✕", `<span class="warn">Heals it</span>`);
-        else rows += row(name, span(lo, hi), (el === "Critical" ? `<span class="good">Critical: extra damage</span>` : "") + hits(lo));
+        else {
+          const lk = a.lucky ? scale(calc(P[who], eDef, a.lucky), fm) : D.luckyMult ? Math.round(hi * D.luckyMult) : null;
+          rows += row(name, span(lo, hi), (lk ? `<span class="note">Lucky ${lk}</span>` : "") + (el === "Critical" ? `<span class="good">Critical: extra damage</span>` : "") + hits(lo));
+        }
       }
       if (rows) out += `<div class="dmg-block ${esc(who.split(" ").pop())}"><h5>${esc(who)} deals</h5>${rows}</div>`;
     }
