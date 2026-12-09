@@ -153,6 +153,88 @@ ${summary(st) || "The backup has no checkmarks."}`)) return;
     });
   });
 
+  // ---------- progress overview ----------
+  // Every game's checklists (beans, cards, attacks, gear…) with a bar each, plus a total per game.
+  $("#progressBtn").addEventListener("click", () => {
+    const bar = (n, t) => { const p = t ? Math.round((n / t) * 100) : 0;
+      return `<div class="pv-bar"><i style="width:${p}%" class="${p === 100 ? "full" : ""}"></i></div><b class="pv-num">${n}/${t}<small> ${p}%</small></b>`; };
+    const rows = GAMES.filter((g) => window.ML_GAMES?.[g.id]).map((g) => {
+      const tabs = tabsFor(window.ML_GAMES[g.id]).filter((t) => t.list);
+      const c = (l) => Object.values(store[g.id]?.[l] || {}).filter(Boolean).length;
+      const parts = tabs.map((t) => ({ label: t.label, n: Math.min(c(t.list), t.total()), t: t.total(), tab: t.id }));
+      const N = parts.reduce((a, p) => a + p.n, 0), T = parts.reduce((a, p) => a + p.t, 0);
+      return `<div class="pv-game"><button class="pv-head" data-g="${g.id}"><span>${esc(g.title)}</span>${bar(N, T)}</button>
+        ${parts.map((p) => `<button class="pv-row" data-g="${g.id}" data-t="${esc(p.tab)}"><span>${esc(p.label)}</span>${bar(p.n, p.t)}</button>`).join("")}</div>`;
+    }).join("");
+    $("#detailsBody").innerHTML = `<h3 class="set-h">Progress</h3><p class="note">Tap a game or a list to jump to it.</p>${rows}`;
+    openSheet();
+    $("#detailsBody").querySelectorAll("[data-g]").forEach((b) => b.addEventListener("click", () => {
+      game = b.dataset.g; data = window.ML_GAMES[game]; ui.game = game; sel.value = game;
+      if (b.dataset.t) { ui.tab = b.dataset.t; ts.q = ""; }
+      save(); history.back(); setTimeout(() => { render(); window.scrollTo(0, 0); }, 60);
+    }));
+  });
+
+  // ---------- search across every game ----------
+  // One box that looks through enemies, checklists (beans, cards…), attacks, gear, badges and plugs of all games.
+  // Tapping a result switches to that game and tab (and opens the enemy, or filters the list to that item).
+  let searchIndex = null;
+  function buildSearchIndex() {
+    const out = [];
+    for (const g of GAMES) {
+      const d = window.ML_GAMES?.[g.id]; if (!d) continue;
+      for (const e of d.enemies || [])
+        out.push({ g: g.id, kind: "Enemy", tab: "enemies", name: e.alt && e.alt !== e.name ? e.alt : e.name, sub: e.location, icon: e.anim || e.sprite, enemy: e.id,
+          text: [e.name, e.alt, e.location, ...(e.drops || []).map((x) => x.name)].join(" ") });
+      for (const cl of d.checklists || []) (cl.items || []).forEach((it, i) => {
+        const nm = it.title || `${cl.itemLabel || "Item"} #${i + 1}`;
+        out.push({ g: g.id, kind: cl.itemLabel || cl.label, tab: "cl:" + cl.id, name: nm, sub: [it.group, it.desc].filter(Boolean).join(" · "), icon: it.icon, q: it.title ? it.title : "",
+          text: [nm, it.group, it.desc, it.when].join(" ") });
+      });
+      for (const a of d.attacks?.items || [])
+        out.push({ g: g.id, kind: "Attack", tab: "attacks", name: a.name, sub: [a.bro, a.where].filter(Boolean).join(" · "), icon: a.icon, text: [a.name, a.where, a.desc].join(" ") });
+      for (const sct of d.gear?.sections || []) for (const it of sct.items)
+        out.push({ g: g.id, kind: sct.label, tab: "gear", name: it.name, sub: [it.for, it.effect].filter((x) => x && !/^[–—-]$/.test(x)).join(" · "), q: it.name,
+          text: [it.name, it.effect, it.desc, it.where].join(" ") });
+      if (d.badges) for (const side of ["mario", "luigi"]) for (const b of d.badges[side])
+        out.push({ g: g.id, kind: "Badge", tab: "badges", name: b.name, sub: (side === "mario" ? "Mario" : "Luigi") + "'s badge", icon: b.icon, text: [b.name, b.desc].join(" ") });
+    }
+    return out;
+  }
+  $("#searchBtn").addEventListener("click", () => {
+    searchIndex ||= buildSearchIndex();
+    $("#detailsBody").innerHTML = `<h3 class="set-h">Search all games</h3>
+      <input type="search" id="gq" class="gsearch" placeholder="Enemy, bean, card, gear, attack…" autocomplete="off">
+      <div id="gres" class="note">Type at least 2 letters.</div>`;
+    openSheet();
+    const box = $("#gq"); setTimeout(() => box.focus(), 50);
+    let found = [];
+    box.addEventListener("input", () => {
+      const q = box.value.trim().toLowerCase();
+      if (q.length < 2) { $("#gres").innerHTML = `<span class="note">Type at least 2 letters.</span>`; return; }
+      const words = q.split(/\s+/);
+      found = searchIndex.filter((r) => { const t = (r.name + " " + r.text).toLowerCase(); return words.every((w) => t.includes(w)); })
+        .sort((a, b) => (b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q)) || (b.name.toLowerCase().includes(q) - a.name.toLowerCase().includes(q)));
+      const shown = found.slice(0, 120);
+      const byGame = GAMES.map((g) => [g, shown.map((r, i) => [r, i]).filter(([r]) => r.g === g.id)]).filter(([, l]) => l.length);
+      $("#gres").innerHTML = !found.length ? `<div class="empty">Nothing found.</div>` :
+        `<p class="note">${found.length} result${found.length === 1 ? "" : "s"}${found.length > shown.length ? ` (showing ${shown.length}, type more to narrow it down)` : ""}</p>` +
+        byGame.map(([g, l]) => `<h4>${esc(g.title)}</h4>${l.map(([r, i]) => `<button class="gs-row" data-i="${i}">
+          ${r.icon ? `<img src="${esc(r.icon)}" alt="" loading="lazy">` : `<span class="gs-noimg"></span>`}
+          <span><b>${esc(jpG(r.name))}</b> <span class="pill">${esc(r.kind)}</span><small>${esc(jpG(r.sub || "").slice(0, 120))}</small></span></button>`).join("")}`).join("");
+    });
+    $("#gres").addEventListener("click", (e) => {
+      const b = e.target.closest(".gs-row"); if (!b) return;
+      const r = found[+b.dataset.i];
+      game = r.g; data = window.ML_GAMES[game]; ui.game = game; sel.value = game;
+      ui.tab = r.tab; ts.q = r.q || ""; ts.hideDone = false;
+      if (r.tab === "enemies") { es.q = ""; es.role = ""; es.loc = ""; }
+      save();
+      history.back();   // close the search sheet
+      setTimeout(() => { render(); if (r.enemy) showEnemy(r.enemy); window.scrollTo(0, 0); }, 60);
+    });
+  });
+
   // ---------- game picker ----------
   const sel = $("#game");
   sel.innerHTML = GAMES.map((g) => `<option value="${g.id}">${esc(g.title)}${window.ML_GAMES?.[g.id] ? "" : " (coming soon)"}</option>`).join("");

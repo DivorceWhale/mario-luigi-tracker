@@ -297,3 +297,29 @@ body[data-smooth="1"] img { image-rendering: auto; }
 .btn { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-weight: 600; cursor: pointer; flex: 1; }
 .btn.warn { border-color: var(--mario); }
 .backup-text { width: 100%; box-sizing: border-box; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px; font: 12px monospace; resize: vertical; }
+
+/* search across all games */
+.search-btn { order: 2; }
+.gsearch { width: 100%; box-sizing: border-box; margin: 4px 0 10px; font-size: 16px; }
+.gs-row { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 8px; margin: 4px 0;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; color: var(--text); cursor: pointer; }
+.gs-row img { width: 40px; height: 40px; object-fit: contain; }
+.gs-noimg { width: 40px; height: 40px; }
+.gs-row small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.gs-row .pill { font-size: 11px; }
+
+/* progress overview */
+.pv-game { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; margin: 8px 0; }
+.pv-head, .pv-row { display: grid; grid-template-columns: 1fr 90px 84px; gap: 8px; align-items: center; width: 100%; background: none; border: 0; color: var(--text);
+  padding: 6px 0; text-align: left; cursor: pointer; font: inherit; }
+.pv-head { font-weight: 700; border-bottom: 1px solid var(--line); }
+.pv-row { font-size: 13px; color: var(--muted); }
+.pv-bar { height: 8px; background: var(--panel2); border-radius: 99px; overflow: hidden; }
+.pv-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--mario), var(--luigi)); }
+.pv-bar i.full { background: var(--gold); }
+.pv-num { font-size: 12px; text-align: right; white-space: nowrap; }
+.pv-num small { color: var(--muted); font-weight: 400; }
+
+/* header: brand on top; game picker + 📊 🔍 ⚙ share the next row on phones */
+.top { gap: 8px; }
+.game-pick { flex: 1 1 150px; }
