@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mario & Luigi Tracker</title>
+<link rel="stylesheet" href="style.css?v=20261209150224">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="dot m"></span><span class="dot l"></span>
+    <h1>Mario &amp; Luigi Tracker</h1>
+  </div>
+  <button id="settingsBtn" class="icon-btn" aria-label="Settings" title="Settings">⚙</button>
+  <label class="game-pick">
+    <span class="sr">Game</span>
+    <select id="game"></select>
+  </label>
+</header>
+
+<nav class="tabs" id="tabs" role="tablist"></nav>
+
+<main id="view"></main>
+
+<div id="details" class="details-back" hidden>
+  <div class="details-card" role="dialog" aria-modal="true">
+    <button id="detailsClose" class="details-close" aria-label="Close">✕</button>
+    <div id="detailsBody"></div>
+  </div>
+</div>
+
+<footer class="foot">
+  Stats and locations from the <a id="src" href="https://www.mariowiki.com" target="_blank" rel="noopener">Super Mario Wiki</a>.
+  Your checkmarks are saved on this device (back them up in Settings).
+</footer>
+
+<script src="data/ss.js?v=20261209150224"></script>
+<script src="data/pit.js?v=20261209150224"></script>
+<script src="data/bis.js?v=20261209150224"></script>
+<script src="data/dt.js?v=20261209150224"></script>
+<script src="data/pj.js?v=20261209150224"></script>
+<script src="data/bs.js?v=20261209150224"></script>
+<script src="data/ssbm.js?v=20261209150224"></script>
+<script src="data/bisbjj.js?v=20261209150224"></script>
+<script src="app.js?v=20261209150224"></script>
+</body>
+</html>
