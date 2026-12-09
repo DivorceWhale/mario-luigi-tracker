@@ -52,6 +52,7 @@
   // Built from the game's data: Enemies, Stats (if it has characters), one tab per checklist, Attacks, Gear.
   function tabsFor(d) {
     const t = [{ id: "enemies", label: "Enemies", render: renderEnemies }];
+    if (d.enemies?.some((e) => /boss/i.test(e.role || ""))) t.push({ id: "bosses", label: "Bosses", render: renderBosses });
     if (d.chars) t.push({ id: "stats", label: d.chars.label || "Bros. Stats", render: renderStats });
     for (const cl of d.checklists || []) t.push({ id: "cl:" + cl.id, label: cl.label, render: (v) => renderChecklist(v, cl), list: cl.id, total: () => cl.items.length });
     if (d.attacks) t.push({ id: "attacks", label: d.attacks.label, render: renderAttacks, list: "bros",
@@ -428,7 +429,7 @@ ${summary(st) || "The backup has no checkmarks."}`)) return;
       ${drops.length ? `<h4>Item drops</h4><div class="kv">${drops.map(drop).join("")}</div>` : ""}
       ${e.note ? `<p class="note">${esc(e.note)}</p>` : ""}
       ${notes ? `<p class="note">${esc(notes)}</p>` : ""}
-      ${damageHtml(e)}`;
+      ${damageHtml(e)}${tipsHtml(e)}`;
     openSheet();
   }
 
@@ -528,6 +529,46 @@ ${summary(st) || "The backup has no checkmarks."}`)) return;
     return v ? [+v[0], +(v[1] ?? v[0])] : [e[k] ?? 0, e[k] ?? 0];
   };
   const span = (a, b) => (a === b ? `${a}` : `${Math.min(a, b)}–${Math.max(a, b)}`);
+
+  const tipsHtml = (e) => (e.tips?.length ? `<h4>How to beat it</h4><ul class="tips">${e.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+      ${e.wiki ? `<p class="note">From the <a href="${esc(e.wiki)}" target="_blank" rel="noopener">Super Mario Wiki</a>.</p>` : ""}` : "");
+
+  // Boss guide: every boss in story order with the key facts and battle tips.
+  const bgs = { q: "" };
+  function renderBosses(view) {
+    view = freshView(view);
+    const me = myLevel();
+    const list = data.enemies.filter((e) => roles(e).includes("Boss"));
+    view.innerHTML = `<div class="toolbar"><input type="search" id="bq" placeholder="Search bosses…" value="${esc(bgs.q)}"><span class="count" id="bcount"></span></div>
+      <p class="note">${me != null ? `Colors compare each boss with your level ${me}.` : `Enter your Level in the ${esc(data.chars?.label || "Stats")} tab to see which bosses are tough for you.`} Tap a boss for full stats and damage.</p>
+      <div id="blist"></div>`;
+    const yesNo = (v) => (v === true ? '<span class="good">✓</span>' : v === false ? '<span class="warn">✕</span>' : v === "some" ? '<span class="warn">some parts</span>' : "");
+    const fill = () => {
+      const q = bgs.q.trim().toLowerCase();
+      const rows = list.filter((e) => !q || [e.name, e.alt, e.location, ...(e.tips || [])].join(" ").toLowerCase().includes(q));
+      $("#bcount", view).textContent = `${rows.length} bosses`;
+      $("#blist", view).innerHTML = rows.map((e, n) => {
+        const lc = lvlClass(e, me), src = e.anim || e.sprite;
+        const j = hurtBy(e, "jump"), h = hurtBy(e, "hammer");
+        const stat = (k, l) => (e[k] != null ? `<span>${l} <b>${esc(jpE(String(e[k])))}</b></span>` : "");
+        const drops = dropsOf(e).map((d) => jpE(d.name)).filter((x) => x && !/^(none|–|—|-)$/i.test(x));
+        return `<section class="box boss-card">
+          <button class="boss-head" data-id="${e.id}">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : ""}
+            <span class="boss-name"><b>${n + 1}. ${esc(label(e))}</b><small>${esc(locsOf(e)[0] || "")}</small></span>
+            ${lc ? `<span class="lv-tag ${lc}">Lv ${e.lvl}</span>` : e.lvl != null ? `<span class="lv-tag lv-none">Lv ${e.lvl}</span>` : ""}</button>
+          <div class="boss-stats">${stat("hp", "HP")}${stat("pow", "POW")}${stat("def", "DEF")}${stat("exp", "EXP")}
+            ${j != null ? `<span>Jump ${yesNo(j)}</span>` : ""}${h != null ? `<span>Hammer ${yesNo(h)}</span>` : ""}</div>
+          ${drops.length ? `<div class="note">Drops: ${esc(drops.join(", "))}</div>` : ""}
+          ${e.tips?.length ? `<details><summary>How to beat it (${e.tips.length} tips)</summary><ul class="tips">${e.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+            ${e.wiki ? `<a class="note" href="${esc(e.wiki)}" target="_blank" rel="noopener">More on the Super Mario Wiki ↗</a>` : ""}</details>`
+            : e.wiki ? `<a class="note" href="${esc(e.wiki)}" target="_blank" rel="noopener">Battle info on the Super Mario Wiki ↗</a>` : ""}
+        </section>`;
+      }).join("") || `<div class="empty">No bosses match.</div>`;
+    };
+    $("#bq", view).addEventListener("input", (e) => { bgs.q = e.target.value; fill(); });
+    $("#blist", view).addEventListener("click", (e) => { const b = e.target.closest(".boss-head"); if (b) showEnemy(+b.dataset.id); });
+    fill();
+  }
 
   function damageHtml(e) {
     const D = data.damage; if (!D || !data.chars) return "";

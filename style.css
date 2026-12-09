@@ -352,3 +352,17 @@ body[data-smooth="1"] img { image-rendering: auto; }
 .build-fx { margin: 6px 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); }
 .build.Mario h3 { color: var(--mario); } .build.Luigi h3 { color: var(--luigi); }
 .btn.small { padding: 4px 10px; font-size: 12px; }
+
+/* boss guide */
+.boss-head { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; color: inherit; text-align: left; padding: 0; cursor: pointer; font: inherit; }
+.boss-head img { width: 56px; height: 56px; object-fit: contain; image-rendering: pixelated; flex: none; }
+body[data-smooth="1"] .boss-head img { image-rendering: auto; }
+.boss-name { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.boss-name small { color: var(--muted); font-size: 12px; }
+.boss-stats { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 4px; font-size: 13px; color: var(--muted); }
+.boss-stats b { color: var(--text); }
+.boss-card details { margin-top: 6px; }
+.boss-card summary { cursor: pointer; color: var(--gold); font-size: 13.5px; }
+.tips { margin: 6px 0; padding-left: 18px; font-size: 13px; line-height: 1.45; }
+.tips li { margin: 3px 0; }
+.lv-none { background: var(--panel2); color: var(--text); }
